@@ -1,0 +1,44 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * ocr-correct [--marked|--json] [--typing] [--allow=Name,Name] [FILE]
+ *
+ * Reads FILE (or stdin), writes the corrected text to stdout. --marked brackets supplied
+ * characters ("T[u]esday"); --json prints the same body as POST /v1/correct.
+ */
+
+use Survos\OcrCorrect\Http;
+
+foreach ([dirname(__DIR__).'/vendor/autoload.php', dirname(__DIR__, 3).'/autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require_once $autoload;
+        break;
+    }
+}
+
+$opts = getopt('', ['marked', 'json', 'typing', 'allow:', 'help'], $rest);
+if (isset($opts['help'])) {
+    fwrite(STDOUT, "ocr-correct [--marked|--json] [--typing] [--allow=Name,Name] [FILE]\n");
+    exit(0);
+}
+$file = $argv[$rest] ?? null;
+$text = $file === null ? stream_get_contents(STDIN) : @file_get_contents($file);
+if ($text === false) {
+    fwrite(STDERR, "Cannot read ".($file ?? 'stdin')."\n");
+    exit(1);
+}
+$request = ['markdown' => $text, 'source' => isset($opts['typing']) ? 'typing' : 'ocr',
+    'allowlist' => isset($opts['allow']) ? array_values(array_filter(explode(',', (string) $opts['allow']))) : []];
+[$status, $body] = (new Http())->handle('POST', '/v1/correct', json_encode($request, JSON_THROW_ON_ERROR));
+if ($status !== 200) {
+    fwrite(STDERR, ($body['error'] ?? 'Failed')."\n");
+    exit(1);
+}
+echo match (true) {
+    isset($opts['json']) => json_encode($body, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
+    isset($opts['marked']) => $body['marked'],
+    default => $body['markdown'],
+};

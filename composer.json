@@ -1,0 +1,31 @@
+{
+    "name": "survos/ocr-correct",
+    "description": "Conservative, deterministic OCR post-correction: digit look-alikes and letter-shape confusions, checked against a pinned lexicon, with provenance for every edit",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["ocr", "post-correction", "spelling", "newspapers", "alto"],
+    "require": {
+        "php": "^8.4",
+        "ext-mbstring": "*",
+        "composer-runtime-api": "^2.2",
+        "spell-checker/dictionary-en": "^0.1.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Survos\\OcrCorrect\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Survos\\OcrCorrect\\Tests\\": "tests/"
+        }
+    },
+    "bin": ["bin/ocr-correct"],
+    "scripts": {
+        "test": "phpunit",
+        "serve": "php -S 127.0.0.1:8898 bin/serve.php"
+    }
+}
